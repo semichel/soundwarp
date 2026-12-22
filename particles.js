@@ -1,3 +1,4 @@
+import {rules} from './config.js?v=3'
 // One procedural draw per emitter. Particle trajectories run on the GPU.
 const vertex=`#version 300 es
 precision highp float;
@@ -123,7 +124,7 @@ function create(){
    },
    render(game,w,h,t,dt,quality){
      if(gl.isContextLost())return 0
-     const d=Math.min(devicePixelRatio,1.75)
+     const d=Math.min(devicePixelRatio,1.75)/rules.zoom
      if(layer.width!==Math.floor(w*d)||layer.height!==Math.floor(h*d)){
        layer.width=Math.floor(w*d);layer.height=Math.floor(h*d)
        gl.viewport(0,0,layer.width,layer.height)
@@ -135,11 +136,10 @@ function create(){
      if(!game)draw(2,w/2,h*.86,t,1100)
      else if(!game.over){
        draw(2,p.x,p.y,t,2600)
-       if(p.buffs[2])draw(4,p.x,p.y,t,1100,'#ba65ff',32)
+       if(p.shield)draw(4,p.x,p.y,t,1100,'#ba65ff',32)
        if(game.energy>=100)draw(4,p.x,p.y,t,450,'#f349ff',23)
        for(const s of game.shots)draw(3,s.x,s.y,t,s.laser?1200:440,s.laser?'#43ff96':'#26ccff',s.vx*.12,s.laser?-125:-72)
        for(const s of game.danger)draw(3,s.x,s.y,t,280,s.c,s.vx*.15,s.vy*.15)
-       for(const i of game.items)draw(4,i.x,i.y,t,280,'#69faff',19)
        for(const e of game.enemies){
          if(e.boss)draw(4,e.x,e.y,t,1600,e.c,54)
          else draw(3,e.x,e.y-8,t,90,e.c,0,24)

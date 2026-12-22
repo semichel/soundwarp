@@ -1,33 +1,69 @@
-import {shatter,moveDebris} from './debris.js'
-import {rules as R,colors as C,powers,clamp} from './config.js'
+import {shatter,moveDebris} from './debris.js?v=3'
+import {rules as R,colors as C,perks,clamp} from './config.js?v=3'
 import {tone} from './audio.js'
 const random=Math.random
 export class Game {
   constructor(w,h,fx){
-    Object.assign(this,{w,h,fx,score:0,wave:0,combo:0,energy:0,chain:0,fire:0,
-      time:0,debris:[],enemies:[],shots:[],danger:[],items:[],over:false})
-    this.p={x:w/2,y:h-120,tx:w/2,ty:h-120,hp:R.lives,buffs:[0,0,0,0,0],inv:1}
-    this.next()
-  }
-  next(){
-    const n=++this.wave,w=this.w
-    this.delay=2;this.age=0;this.cool=1.1
-    const boss=n%R.bossEvery===0
-    if(boss){
-      const hp=55+n*5
-      this.enemies.push({x:w/2,y:170,boss:true,hp,max:hp,r:42,c:C[3],type:1})
-    }else{
-      const cols=w<340?6:7, rows=Math.min(5,3+Math.floor(n/3))
-      for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
-        const x=38+i*(w-76)/(cols-1),y=125+j*Math.min(40,this.h*.059)
-        const hp=1+Math.floor((n-1)/5)+(j===0&&n>1?1:0)
-        this.enemies.push({x,y,x0:x,y0:y,r:14,hp,max:hp,c:C[[3,2,0,1,4][j]],type:(j+n)%3})
-      }
+    Object.assign(this,{w,h,fx,score:0,combo:0,energy:0,chain:0,fire:0,
+      time:0,debris:[],enemies:[],shots:[],danger:[],over:false,
+      xp:0,level:1,need:30,choices:[],rank:Object.fromEntries(perks.map(t=>[t.key,0])),
+      cooldown:0,cool:1.3,spawn:1,bossAt:60,kills:0,spawned:0,salvo:0,blasts:[]})
+    this.p={x:w/2,y:h-190,tx:w/2,ty:h-190,hp:R.lives,shield:false,inv:1}
+    const rows=clamp(Math.floor((h*.51-170)/77)+1,2,7)
+    for(let j=0;j<rows;j++)for(let i=0;i<this.cols;i++){
+      if((j*3+i)%6!==0)this.add(i,185+j*77+12*(i%2))
     }
-    this.fx.say((boss?'BOSS • ':'VÅG ')+n,boss?C[3]:C[0])
-    tone(boss?120:330,boss?30:880,.45)
+    this.links()
+  }
+  get cols(){return clamp(Math.floor(this.w/70),5,14)}
+  add(i,y,boss=false){
+    const type=Math.floor(random()*3),guard=!boss&&(this.spawned++%8===3||random()<.065)
+    const hp=boss?60+Math.floor(this.time*.45):(guard?6:3+type)+Math.floor(this.time/42)
+    const x=(i+.5)*this.w/this.cols
+    this.enemies.push({x,y,x0:x,boss,guard,armor:guard?4:0,r:boss?38:14,
+      c:boss?C[3]:guard?C[1]:[C[0],C[2],C[3]][type],hp,max:hp,type,phase:random()*6.28})
+  }
+  links(){
+    const guards=this.enemies.filter(e=>e.armor>0)
+    for(const e of this.enemies)e.cover=e.guard||e.boss?null:
+      guards.find(a=>(a.x-e.x)**2+(a.y-e.y)**2<109**2)
+  }
+  reinforce(){
+    const boss=this.time>=this.bossAt&&!this.enemies.some(e=>e.boss)
+    const lanes=[]
+    for(let i=0;i<this.cols;i++){
+      const x=(i+.5)*this.w/this.cols
+      if(this.enemies.every(e=>Math.abs(e.x0-x)>(boss?90:42)||e.y>(boss||e.boss?281:245)))lanes.push(i)
+    }
+    if(!lanes.length)return
+    this.add(lanes[Math.floor(random()*lanes.length)],185,boss)
+    if(boss){this.bossAt=this.time+60;this.fx.say('TITAN',C[3])}
+  }
+  offer(){
+    if(this.xp<this.need||this.choices.length||this.over)return
+    this.xp-=this.need;this.level++;this.need+=15
+    const pool=perks.filter(t=>this.rank[t.key]<t.max)
+    if(this.level===2)this.choices.push(pool.shift())
+    while(this.choices.length<3)this.choices.push(pool.splice(Math.floor(random()*pool.length),1)[0])
+    tone(420,1220,.38)
+  }
+  choose(i){
+    const t=this.choices[i]
+    if(!t)return
+    this.rank[t.key]++
+    if(t.key==='shield')this.p.shield=true
+    if(t.key==='hull')this.p.hp=Math.min(R.lives+this.rank.hull,this.p.hp+2)
+    this.choices=[];this.p.inv=Math.max(this.p.inv,.9)
+    this.fx.say(t.name,C[4]);this.offer()
   }
   damage(e,amount,depth=0){
+    if(e.hp<=0)return
+    if(e.cover?.armor>0&&e.cover.hp>0){
+      const a=e.cover
+      a.armor--;a.hit=.08
+      this.fx.ring(e.x,e.y,C[1],80,.27)
+      return
+    }
     e.hp-=amount;e.hit=.07
     if(e.hp>0){this.fx.burst(e.x,e.y+e.r,e.c,12,105);return}
     this.enemies.splice(this.enemies.indexOf(e),1)
@@ -36,100 +72,102 @@ export class Game {
     this.combo=Math.min(15,this.combo+1);this.chain=2.1
     const points=(e.boss?1500:100)*this.combo
     this.score+=points
-    this.energy=Math.min(100,this.energy+(e.boss?40:R.energyPerKill))
+    if(!(this.novaLock>0))this.energy=Math.min(100,this.energy+(e.boss?40:R.energyPerKill+Math.min(5,this.rank.nova)))
     this.fx.burst(e.x,e.y,e.c,e.boss?420:55,e.boss?440:190)
     this.fx.label(e.x,e.y,'+'+points,e.c)
     tone(e.boss?110:130+random()*120,38,e.boss?.8:.16)
-    if(e.boss||random()<R.dropChance||this.enemies.length===16){
-      let type=Math.floor(random()*powers.length)
-      if(type===3&&this.p.hp>=R.maxLives)type=1
-      this.items.push({x:e.x,y:e.y,type})
+    this.kills++;this.xp+=e.boss?80:e.guard?18:10
+    if(this.rank.blast&&depth<4)this.blasts.push({x:e.x,y:e.y,depth,delay:.1})
+  }
+  detonate(dt){
+    const pending=this.blasts
+    this.blasts=[]
+    for(const a of pending){
+      if((a.delay-=dt)>0){this.blasts.push(a);continue}
+      const radius=96+this.rank.blast*12
+      this.fx.ring(a.x,a.y,C[1],radius/.32,.32)
+      this.fx.burst(a.x,a.y,C[3],75,260)
+      for(const e of [...this.enemies])if(Math.hypot(e.x-a.x,e.y-a.y)<=radius)
+        this.damage(e,this.rank.blast+1,a.depth+1)
     }
-    if(!this.enemies.length)this.danger=[]
   }
   nova(){
-    if(this.energy<100||this.over)return
-    this.energy=0;this.danger=[]
+    if(this.energy<100||this.over||this.choices.length)return
+    this.energy=0;this.danger=[];this.novaLock=2
     this.fx.burst(this.p.x,this.p.y,C[2],450,640)
     C.forEach((c,i)=>this.fx.ring(this.p.x,this.p.y,c,700+130*i,1))
-    for(const e of [...this.enemies])this.damage(e,e.boss?20:99)
-    this.fx.say('SUPERNOVA',C[2]);tone(80,1400,.65,.1)
+    for(const e of [...this.enemies])this.damage(e,3+2*this.rank.nova)
+    this.offer();this.fx.say('SUPERNOVA',C[2]);tone(80,1400,.65,.1)
   }
   hurt(){
     const p=this.p
-    if(p.inv>0||p.buffs[2]>0)return
+    if(p.inv>0||this.over)return
+    if(p.shield){p.shield=false;p.inv=1;this.cooldown=24-this.rank.shield*4;return}
     p.inv=1.8;this.combo=0
     this.fx.burst(p.x,p.y,C[3],120,260);tone(170,30,.4,.1)
     if(--p.hp<=0)this.over=true
   }
   update(dt){
-    if(this.over)return
-    this.time+=dt;this.age+=dt
-    const {p,w,h,fx}=this,b=p.buffs
+    if(this.over||this.choices.length)return
+    this.time+=dt;this.novaLock=Math.max(0,(this.novaLock||0)-dt)
+    const {p,w,h,fx,rank:b}=this
     p.inv-=dt
-    for(let i=0;i<b.length;i++)b[i]=Math.max(0,b[i]-dt)
-    p.tx=clamp(p.tx,19,w-19);p.ty=clamp(p.ty,h*.52,h-85)
+    if(b.shield&&!p.shield&&(this.cooldown-=dt)<=0)p.shield=true
+    p.tx=clamp(p.tx,19,w-19);p.ty=clamp(p.ty,h*.52,h-135)
     const f=1-Math.exp(-22*dt)
     p.x+=(p.tx-p.x)*f;p.y+=(p.ty-p.y)*f
     if((this.chain-=dt)<=0)this.combo=0
     if(random()<dt*100)fx.jet(p.x,p.y)
-    if(!this.enemies.length&&(this.delay-=dt)<=0)this.next()
-    if((this.fire-=dt)<=0&&this.enemies.length){
-      this.fire=b[1]?R.turboDelay:R.fireDelay
-      for(const vx of b[0]?[-145,0,145]:[0]){
-        this.shots.push({x:p.x,y:p.y-18,vx,laser:b[4]>0,hits:new Set()})
+    if((this.spawn-=dt)<=0||!this.enemies.length){
+      this.spawn=Math.max(.24,1.05-this.time*.004)
+      this.reinforce()
+    }
+    if((this.fire-=dt)<=0){
+      this.fire=.14/(1+b.rate*.2)
+      const crit=++this.salvo%5===0&&b.crit
+      for(let i=-b.split;i<=b.split;i++){
+        this.shots.push({x:p.x,y:p.y-18,vx:i*105,laser:b.pierce>0,hits:new Set(),
+          damage:(1+b.damage)*(i?.55:1)*(crit?2+b.crit:1)})
       }
       tone(820,270,.075,.012)
     }
     for(const e of [...this.enemies]){
       e.hit=(e.hit||0)-dt
-      if(e.boss){
-        e.x=w/2+Math.sin(this.age*1.35)*w*.32;e.y=175+Math.sin(this.age*2.7)*25
-      }else{
-        e.x=e.x0+22*Math.sin(this.age*(1.4+this.wave*.12))
-        e.y=e.y0+this.age*(3+this.wave*.65)+3*Math.sin(this.time*3+e.x0*.03)
-      }
-      if(e.y>h-75||Math.hypot(e.x-p.x,e.y-p.y)<e.r+10){
-        this.hurt()
-        if(!e.boss)this.damage(e,Infinity)
+      e.x=e.x0+10*Math.sin(this.time*1.35+e.phase)
+      e.y+=dt*(e.boss?10:17+Math.min(60,this.time*.14))
+      if(e.y>h-116||Math.hypot(e.x-p.x,e.y-p.y)<e.r+10){
+        this.hurt();this.enemies.splice(this.enemies.indexOf(e),1)
+        fx.burst(e.x,e.y,e.c,36,160)
       }
     }
+    this.links()
+    this.detonate(dt)
     if((this.cool-=dt)<=0&&this.enemies.length){
-      const e=this.enemies[Math.floor(random()*this.enemies.length)],spread=e.boss?3:0
-      this.cool=e.boss?.57:Math.max(.26,1.06-this.wave*.075)
-      const aim=Math.atan2(p.y-e.y,p.x-e.x),speed=Math.min(330,155+this.wave*12)
+      const e=(random()<.42&&this.enemies.find(a=>a.boss))||this.enemies[Math.floor(random()*this.enemies.length)],spread=e.boss?3:0
+      this.cool=e.boss?.57:Math.max(.19,.62-this.time*.0025)
+      const aim=Math.atan2(p.y-e.y,p.x-e.x),speed=Math.min(550,285+this.time*1.2)
       for(let i=-spread;i<=spread;i++){
         const a=aim+i*.24+random()*.12-.06
         this.danger.push({x:e.x,y:e.y+10,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,c:e.boss?C[1]:C[3]})
       }
     }
     this.shots=this.shots.filter(s=>{
-      s.x+=s.vx*dt;s.y-=640*dt
+      s.x+=s.vx*dt;s.y-=1050*dt
       for(const e of [...this.enemies]){
         if(s.hits.has(e)||Math.abs(s.x-e.x)>e.r+3||Math.abs(s.y-e.y)>e.r+9)continue
-        s.hits.add(e);this.damage(e,s.laser?2:1)
-        if(!s.laser)return false
+        s.hits.add(e);this.damage(e,s.damage)
+        if(s.hits.size>b.pierce)return false
       }
       return s.y>-35&&s.x>0&&s.x<w
     })
     moveDebris(this,dt)
     this.danger=this.danger.filter(s=>{
       s.x+=s.vx*dt;s.y+=s.vy*dt
-      if(Math.hypot(s.x-p.x,s.y-p.y)<(b[2]?32:13)){
-        fx.burst(s.x,s.y,b[2]?C[2]:C[3],14,90);this.hurt();return false
+      if(Math.hypot(s.x-p.x,s.y-p.y)<(p.shield?32:13)){
+        fx.burst(s.x,s.y,p.shield?C[2]:C[3],14,90);this.hurt();return false
       }
       return s.y<h+20&&s.y>0&&s.x>-12&&s.x<w+12
     })
-    this.items=this.items.filter(d=>{
-      d.y+=100*dt;d.x=clamp(d.x+Math.sin(this.time*4)*32*dt,16,w-16)
-      const dist=Math.hypot(d.x-p.x,d.y-p.y)
-      if(dist<90){d.x+=(p.x-d.x)*dt*6;d.y+=(p.y-d.y)*dt*6}
-      if(dist>=29)return d.y<h+15
-      const t=powers[d.type]
-      if(d.type===3)p.hp=Math.min(R.maxLives,p.hp+1)
-      else b[d.type]=Math.min(18,b[d.type]+t.duration)
-      fx.burst(d.x,d.y,t.color,80,170);fx.label(p.x,p.y-28,t.name,t.color)
-      tone(520,1550,.24,.065);this.score+=250;return false
-    })
+    this.offer()
   }
 }

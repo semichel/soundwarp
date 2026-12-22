@@ -1,12 +1,12 @@
-import {particles} from './particles.js'
-import {colors as C,powers,rules,clamp} from './config.js'
+import {particles} from './particles.js?v=3'
+import {colors as C,rules,clamp} from './config.js?v=3'
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d',{alpha:false})
 const tau=2*Math.PI,r=Math.random,tiles={},stars=Array.from({length:270},()=>[r(),r(),.25+r()*1.5])
-import {masks} from './debris.js'
+import {masks} from './debris.js?v=3'
 let w,h,time=0,sky
 export function resize(){
-  const d=Math.min(devicePixelRatio,2)
-  w=canvas.clientWidth;h=canvas.clientHeight
+  const d=Math.min(devicePixelRatio,2)/rules.zoom
+  w=canvas.clientWidth*rules.zoom;h=canvas.clientHeight*rules.zoom
   canvas.width=w*d;canvas.height=h*d;g.setTransform(d,0,0,d,0,0)
   sky=document.createElement('canvas');sky.width=w;sky.height=h
   const q=sky.getContext('2d')
@@ -57,7 +57,12 @@ function alien(e){
   if(e.boss){
     g.setLineDash([35,16]);g.lineDashOffset=time*45;circle(0,0,49,c)
     g.fillStyle='#34172e';g.fillRect(-53,-59,106,5);g.fillStyle=c;g.fillRect(-53,-59,106*e.hp/e.max,5)
-  }else if(e.hp>1){g.fillStyle='white';g.fillRect(-6,-16,12*e.hp/e.max,2)}
+  }else if(e.hp){
+    g.fillStyle='#252f4c';g.fillRect(-13,-21,26,3)
+    g.fillStyle=c;g.fillRect(-13,-21,26*e.hp/e.max,3)
+    if(e.armor)circle(0,0,24,C[1],2.5)
+    if(e.cover?.armor)circle(0,0,17,'#ffdb7088',1.8)
+  }
   g.restore()
 }
 function actors(game){
@@ -77,14 +82,11 @@ function actors(game){
     }
     g.restore()
   }
-  game.enemies.forEach(alien)
-  for(const d of game.items){
-    const t=powers[d.type];glow(d.x,d.y,30,t.color,.6)
-    g.save();g.translate(d.x,d.y);g.rotate(time*2);g.strokeStyle=t.color;g.lineWidth=2;g.beginPath()
-    for(let i=0;i<6;i++)g.lineTo(Math.cos(i*tau/6)*15,Math.sin(i*tau/6)*15)
-    g.closePath();g.fillStyle='#0c112d';g.fill();g.stroke();g.restore()
-    g.font='bold 19px system-ui';g.textAlign='center';g.fillStyle=t.color;g.fillText(t.icon,d.x,d.y+6)
+  for(const e of game.enemies)if(e.cover?.armor){
+    g.strokeStyle='#ffcd5555';g.lineWidth=1.6;g.beginPath();g.moveTo(e.x,e.y)
+    g.lineTo(e.cover.x,e.cover.y);g.stroke()
   }
+  game.enemies.forEach(alien)
   g.globalCompositeOperation='lighter'
   for(const b of game.shots){
     const c=b.laser?C[4]:C[0];glow(b.x,b.y,13,c,.74)
@@ -95,7 +97,7 @@ function actors(game){
   for(const b of game.danger){glow(b.x,b.y,16,b.c);circle(b.x,b.y,3,b.c,3);g.fillStyle='white';g.fillRect(b.x-1.5,b.y-1.5,3,3)}
   g.globalCompositeOperation='source-over'
   if(!game.over&&(p.inv<=0||Math.floor(time*15)%2))ship(p.x,p.y)
-  if(p.buffs[2]){
+  if(p.shield){
     glow(p.x,p.y,45,C[2],.35);circle(p.x,p.y,30+Math.sin(time*6)*2,C[2])
     for(let i=0;i<9;i++){const a=time*2+i*tau/9;glow(p.x+Math.cos(a)*30,p.y+Math.sin(a)*30,7,C[0],.85)}
   }

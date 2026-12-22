@@ -1,25 +1,26 @@
 <!doctype html>
 <html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#040617">
 <title>Neon Swarm • Particle Arcade</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <main>
 <canvas></canvas><canvas id="particles" aria-hidden="true"></canvas>
 <header>
 <div><small>POÄNG</small><strong id="score">000000</strong></div>
-<div><small>VÅG</small><strong id="wave">01</strong></div>
+<div><small>TID</small><strong id="clock">0:00</strong></div>
 <div class="stats"><b id="fps">– FPS</b><small id="count">0 partiklar</small></div>
 <button id="sound" aria-label="Ljud">♫</button><button id="pause" aria-label="Paus">Ⅱ</button>
 </header>
-<div id="status"><span id="life">♥ ♥ ♥</span><span id="combo"></span><div id="powers"></div></div>
+<div id="status"><span id="life">♥ ♥ ♥</span><span id="combo"></span><div id="xp"><b id="level">NIVÅ 1</b><div class="bar"><div id="progress"></div></div><b id="amount">0 / 30 XP</b></div></div>
 <div id="msg"></div>
 <footer><div><small id="energy">NOVAENERGI 0%</small><div class="bar"><div id="fill"></div></div></div><button id="nova">✧ NOVA</button></footer>
 <section id="menu">
 <small>✦　 P A R T I C L E　 A R C A D E　 ✦</small>
 <h1 id="title">NEON<br><em>SWARM</em></h1>
-<p id="info">Dra för att styra. Skeppet skjuter automatiskt.<br>Samla powerups och ladda din supernova.</p>
+<p id="info">Dra för att styra. Skeppet skjuter automatiskt.<br>Samla XP och välj en uppgradering per nivå.</p>
 <button id="start">▶　SPELA</button>
 <small id="best"></small>
-<div id="legend"></div>
+<div id="legend">Skjut de gyllene vakterna för att bryta skyddet.</div>
 </section>
+<section id="draft" hidden><small id="up"></small><h2>Välj uppgradering</h2><div id="cards"></div><small>Gäller tills du dör</small></section>
 </main>
-<script type="module" src="main.js?v=2"></script></html>
+<script type="module" src="main.js?v=3"></script></html>
