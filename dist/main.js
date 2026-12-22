@@ -1,6 +1,6 @@
 import {powers} from './config.js'
-import {Game} from './game.js'
-import {Effects,resize} from './graphics.js'
+import {Game} from './game.js?v=2'
+import {Effects,resize} from './graphics.js?v=2'
 import {toggle,unlock} from './audio.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),keys=new Set()
 let game,fx=new Effects(),state='menu',best=0,drag,last=performance.now(),sample=last,frames=0
@@ -12,7 +12,7 @@ function layout(){
   resize()
   if(!game)return
   const w=canvas.clientWidth,h=canvas.clientHeight
-  for(const a of [game.p,...game.enemies,...game.items,...game.shots,...game.danger]){
+  for(const a of [game.p,...game.debris,...game.enemies,...game.items,...game.shots,...game.danger]){
     a.x*=w/game.w;a.y*=h/game.h
     if(a.x0){a.x0*=w/game.w;a.y0=125+(a.y0-125)*Math.min(40,h*.059)/Math.min(40,game.h*.059)}
   }
@@ -86,8 +86,8 @@ function loop(now){
   if(now-sample>=500){
     const fps=Math.round(frames*1000/(now-sample))
     $('fps').textContent=state==='paused'?'PAUS':fps+' FPS'
-    $('count').textContent=fx.parts.length+' partiklar'
-    fx.quality=fps<28?.45:fps<45?.75:1;frames=0;sample=now
+    $('count').textContent=(fx.parts.length+fx.gpuCount+(game?.debris.length||0)).toLocaleString('sv-SE')+' partiklar'
+    fx.quality=fps<28?.28:fps<45?.65:1;frames=0;sample=now
   }
   requestAnimationFrame(loop)
 }

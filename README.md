@@ -11,7 +11,9 @@ Kör `node check-neon.mjs` med Node 24 för att testa spellogiken.
 
 - `dist/config.js` styr balans, färger och powerups.
 - `dist/game.js` hanterar vågor, bossar, skott och kollisioner.
+- `dist/debris.js` delar upp fiendens pixlar i roterande fragment med kollisioner. Två träffar ger en skada, med upp till fyra kedjeled.
 - `dist/graphics.js` ritar skepp, fiender och partiklar på Canvas 2D.
+- `dist/particles.js` kör WebGL 2-effekter med upp till 150 000 GPU-partiklar per bildruta. Räknaren inkluderar även partiklar som hamnar utanför skärmen.
 - `dist/audio.js` skapar ljudeffekter.
 - `dist/main.js` hanterar styrning, menyer, rekord och bildfrekvens.
 - `dist/index.html` och `dist/style.css` definierar gränssnittet.

@@ -25,3 +25,20 @@ a.p.buffs[2]=0
 for(let i=0;i<3;i++){a.p.inv=0;a.hurt()}
 assert.ok(a.over)
 console.log('Neon Swarm OK')
+const chain=new Game(390,844,fx)
+const [first,second]=chain.enemies
+chain.damage(first,1)
+assert.ok(chain.debris.length>5)
+for(const f of chain.debris.slice(0,2)){f.x=second.x;f.y=second.y}
+chain.update(.001)
+assert.ok(!chain.enemies.includes(second))
+const f=chain.debris[0]
+f.x=chain.p.x;f.y=chain.p.y
+const energy=chain.energy
+chain.update(.001)
+assert.ok(chain.energy>energy)
+chain.danger=[{x:100,y:400,vx:0,vy:0}]
+Object.assign(chain.debris[0],{x:100,y:400})
+chain.update(.001)
+assert.equal(chain.danger.length,0)
+console.log('Debris OK')
