@@ -1,10 +1,11 @@
+import {shatter,moveDebris} from './debris.js'
 import {rules as R,colors as C,powers,clamp} from './config.js'
 import {tone} from './audio.js'
 const random=Math.random
 export class Game {
   constructor(w,h,fx){
     Object.assign(this,{w,h,fx,score:0,wave:0,combo:0,energy:0,chain:0,fire:0,
-      time:0,enemies:[],shots:[],danger:[],items:[],over:false})
+      time:0,debris:[],enemies:[],shots:[],danger:[],items:[],over:false})
     this.p={x:w/2,y:h-120,tx:w/2,ty:h-120,hp:R.lives,buffs:[0,0,0,0,0],inv:1}
     this.next()
   }
@@ -26,10 +27,12 @@ export class Game {
     this.fx.say((boss?'BOSS • ':'VÅG ')+n,boss?C[3]:C[0])
     tone(boss?120:330,boss?30:880,.45)
   }
-  damage(e,amount){
+  damage(e,amount,depth=0){
     e.hp-=amount;e.hit=.07
-    if(e.hp>0)return
+    if(e.hp>0){this.fx.burst(e.x,e.y+e.r,e.c,12,105);return}
     this.enemies.splice(this.enemies.indexOf(e),1)
+    shatter(this,e,depth)
+    if(depth>0)this.fx.label(e.x,e.y+19,"KEDJA ×"+depth,C[1])
     this.combo=Math.min(15,this.combo+1);this.chain=2.1
     const points=(e.boss?1500:100)*this.combo
     this.score+=points
@@ -109,6 +112,7 @@ export class Game {
       }
       return s.y>-35&&s.x>0&&s.x<w
     })
+    moveDebris(this,dt)
     this.danger=this.danger.filter(s=>{
       s.x+=s.vx*dt;s.y+=s.vy*dt
       if(Math.hypot(s.x-p.x,s.y-p.y)<(b[2]?32:13)){

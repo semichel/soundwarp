@@ -32,3 +32,5 @@ p{color:#d5d9f3;line-height:1.75;font-size:clamp(12px,3.4vw,15px);margin:22px 0}
 #legend b{display:block;font-size:21px;margin-bottom:4px}
 #msg{top:35%;text-align:center;pointer-events:none;font:900 italic 27px system-ui;letter-spacing:3px;text-shadow:0 0 22px currentColor}
 @media(max-height:570px){#legend,#best{display:none}p{margin:10px}h1{margin-top:8px}}
+#particles{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen}main{isolation:isolate}
+#particles{mask-image:linear-gradient(transparent 0%,#0003 7%,black 14%,black 88%,transparent 100%)}@media(max-width:365px){#count{font-size:9px}header{gap:4px;padding:0 7px}}

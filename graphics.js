@@ -1,11 +1,8 @@
+import {particles} from './particles.js'
 import {colors as C,powers,rules,clamp} from './config.js'
 const canvas=document.querySelector('canvas'),g=canvas.getContext('2d',{alpha:false})
 const tau=2*Math.PI,r=Math.random,tiles={},stars=Array.from({length:270},()=>[r(),r(),.25+r()*1.5])
-const masks=[
- ['001000100','000101000','001111100','011111110','110111011','111111111','101000101','000101000'],
- ['100000001','010000010','001111100','011111110','111010111','011111110','001101100','011000110'],
- ['000010000','001111100','011111110','110010011','111111111','001111100','010101010','100000001']
-]
+import {masks} from './debris.js'
 let w,h,time=0,sky
 export function resize(){
   const d=Math.min(devicePixelRatio,2)
@@ -65,6 +62,21 @@ function alien(e){
 }
 function actors(game){
   const p=game.p
+  for(const f of game.debris){
+    g.save();g.translate(f.x,f.y)
+    const alpha=Math.min(1,f.life*3)
+    glow(0,0,f.size*4,f.c,.46*alpha)
+    g.globalAlpha=alpha
+    g.strokeStyle=f.c+'99';g.lineWidth=1.6;g.beginPath();g.moveTo(0,0)
+    g.lineTo(-f.vx*.052,-f.vy*.052);g.stroke()
+    g.rotate(f.angle);g.scale(f.size,f.size)
+    for(const [x,y] of f.cells){
+      g.fillStyle=f.c;g.fillRect(x,y,.94,.94)
+      g.fillStyle='#ffffffaa';g.fillRect(x,y,.94,.26)
+      g.fillStyle='#16073088';g.fillRect(x,y+.69,.94,.25)
+    }
+    g.restore()
+  }
   game.enemies.forEach(alien)
   for(const d of game.items){
     const t=powers[d.type];glow(d.x,d.y,30,t.color,.6)
@@ -89,6 +101,7 @@ function actors(game){
   }
 }
 export class Effects {
+  constructor(){particles?.reset();this.gpuCount=0}
   parts=[]; rings=[]; labels=[]; quality=1; shake=0; notice=0
   say(s,c){
     const msg=document.querySelector('#msg');msg.textContent=s;msg.style.color=c;this.notice=1.5
@@ -101,10 +114,13 @@ export class Effects {
   }
   jet(x,y){for(let i=0;i<3;i++)this.spark(x+r()*12-6,y+13,i?C[0]:C[2],r()*170,.26,1.32+r()*.5)}
   burst(x,y,c,n,v){
+    particles?.burst(x,y,c,n,v)
+    if(!particles)n*=2
     for(let i=0;i<n*this.quality;i++)this.spark(x,y,i%6?c:'#ffffff',(.2+r()*.8)*v,.18+r()*.67,r()*tau)
     this.ring(x,y,c,v,.36);this.shake=Math.max(this.shake,Math.min(13,n*.05))
   }
   draw(game,dt,active){
+    this.gpuCount=particles?.render(game,w,h,time,dt,this.quality)??0
     time+=dt;g.drawImage(sky,0,0)
     for(const s of stars){
       s[1]=(s[1]+dt*s[2]*(game?42:17)/h)%1
