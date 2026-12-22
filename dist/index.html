@@ -1,33 +1,10 @@
 <!doctype html>
-<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#040617">
-<title>Neon Swarm • Particle Arcade</title>
-<link rel="stylesheet" href="style.css?v=6">
+<html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070a1d"><title>Solrift • Stjärnpiloten</title>
+<link rel="stylesheet" href="flight.css">
 <main>
-<canvas></canvas><canvas id="particles" aria-hidden="true"></canvas>
-<header>
-<div><small>POÄNG</small><strong id="score">000000</strong></div>
-<div><small>TID</small><strong id="clock">0:00</strong></div>
-<div class="stats"><b id="fps">– FPS</b><small id="count">0 partiklar</small></div>
-<button id="sound" aria-label="Ljud">♫</button><button id="pause" aria-label="Paus">Ⅱ</button>
-</header>
-<div id="status"><span id="life">♥ ♥ ♥</span><span id="combo"></span><div id="xp"><b id="level">NIVÅ 1</b><div class="bar"><div id="progress"></div></div><b id="amount">0 / 180 XP</b></div></div>
-<div id="msg"></div>
-<footer><div><small id="energy">NOVAENERGI 0%</small><div class="bar"><div id="fill"></div></div></div><button id="dash" hidden>PULS</button><button id="nova">✧ NOVA</button></footer>
-<section id="menu">
-<small>✦　 P A R T I C L E　 A R C A D E　 ✦</small>
-<h1 id="title">NEON<br><em>SWARM</em></h1>
-<p id="info">Dra för att styra. Skeppet skjuter automatiskt.<br>Samla XP och välj en uppgradering per nivå.</p>
-<div id="fleet" hidden></div><button id="start">▶　SPELA</button>
-<button id="shop">VERKSTAD</button>
-<a id="mode"></a><small id="best"></small>
-<div id="legend">Skjut de gyllene vakterna för att bryta skyddet.</div>
-</section>
-<section id="draft" hidden><small id="up"></small><h2>Välj uppgradering</h2><div id="cards"></div><small>Gäller tills du dör</small></section>
-<section id="workshop" hidden>
-<small id="balance"></small><h2>Verkstad</h2>
-<p>Varje fiende ger skrot. Köp förbättringar<br>som gäller från nästa start och framåt.</p>
-<div id="options"></div><small id="save"></small>
-<button id="back">← TILLBAKA</button>
-</section>
+<canvas width="240" height="440" aria-label="Solrift, vertikal rymdstrid"></canvas>
+<div id="controls" hidden><button id="sound" aria-label="Ljud">♫</button><button id="pause" aria-label="Pausa">Ⅱ</button><button id="dash">RUSNING</button></div>
+<section id="panel" hidden><div id="box"><small id="tag"></small><h1></h1><p></p><div id="actions"></div></div></section>
 </main>
-<script type="module" src="main.js?v=6"></script></html>
+<script type="module" src="pilot.js"></script></html>

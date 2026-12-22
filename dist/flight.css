@@ -1,0 +1,23 @@
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;display:grid;place-items:center;height:100dvh;background:#05071a;overflow:hidden;padding:max(2px,env(safe-area-inset-top)) 0 max(2px,env(safe-area-inset-bottom));font-family:monospace;color:#fff}
+main{position:relative;width:min(100vw,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 4px)*.54545));aspect-ratio:6/11;container-type:inline-size;touch-action:none;box-shadow:0 0 70px #20265455}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+section{position:absolute;inset:0;background:#060822aa;display:grid;place-items:center;overflow:auto;touch-action:pan-y}
+[hidden]{display:none!important}
+#box{width:88%;padding:5cqw;background:#0a102cec;border:2px solid #6c80b9;box-shadow:0 0 0 4px #070921,inset 0 0 0 3px #1d2852;text-align:center}
+small{font:bold 3.2cqw monospace;color:#80ebef;letter-spacing:.3cqw}
+h1{font:900 italic 8cqw/.98 system-ui;margin:3cqw 0;color:#ffde86;text-transform:uppercase;text-shadow:0 3px #80335a}
+p{font:3.55cqw/1.45 system-ui;color:#dfe3ff;white-space:pre-line;margin:3.8cqw 0}
+button{color:white;cursor:pointer;background:#202e56;border:2px solid #617aba;box-shadow:0 3px #080822;font:bold 3.7cqw monospace;padding:3.3cqw;touch-action:manipulation}
+button:active{transform:translateY(2px)}
+button:disabled{opacity:.6}
+#actions{display:grid;gap:2.6cqw}
+#actions button:first-child{color:#11142b;background:#ffcd62;border-color:#ffecab;box-shadow:0 4px #ac4d4d}
+#actions button span{display:block;font:3.2cqw/1.3 system-ui;margin-top:1cqw}
+section.home{background:transparent;align-items:end}
+.home #box{background:none;border:0;box-shadow:none;padding:0 5cqw 9cqw}
+.home h1,.home small{display:none}
+.home p{text-shadow:0 2px 2px #03061f;font-weight:600}
+#controls button{position:absolute;top:1.2%;right:2%;width:10cqw;height:10cqw;padding:0;font-size:4cqw;background:#0c1530cf}
+#controls #sound{right:14%}
+#controls #dash{top:auto;bottom:2%;width:32cqw;color:#81ffef;font-size:3.4cqw}
