@@ -1,5 +1,5 @@
 import {shatter,moveDebris} from './debris.js?v=3'
-import {rules as R,colors as C,perks,clamp} from './config.js?v=3'
+import {rules as R,colors as C,perks,clamp,xpCost} from './config.js?v=5'
 import {tone} from './audio.js'
 const random=Math.random
 export class Game {
@@ -9,7 +9,7 @@ export class Game {
     this.earned=0
     Object.assign(this,{w,h,fx,score:0,combo:0,energy:10*this.meta.charge,chain:0,fire:0,
       time:0,debris:[],enemies:[],shots:[],danger:[],over:false,
-      xp:0,level:1,need:30,choices:[],rank:Object.fromEntries(perks.map(t=>[t.key,0])),
+      xp:0,level:1,need:xpCost(1),choices:[],rank:Object.fromEntries(perks.map(t=>[t.key,0])),
       cooldown:0,cool:1.3,spawn:1,bossAt:60,kills:0,spawned:0,salvo:0,blasts:[]})
     this.p={x:w/2,y:h-190,tx:w/2,ty:h-190,hp:R.lives+this.meta.hp,shield:false,inv:1}
     const rows=clamp(Math.floor((h*.51-170)/77)+1,2,7)
@@ -44,7 +44,7 @@ export class Game {
   }
   offer(){
     if(this.xp<this.need||this.choices.length||this.over)return
-    this.xp-=this.need;this.level++;this.need+=15
+    this.xp-=this.need;this.level++;this.need=xpCost(this.level)
     const pool=perks.filter(t=>this.rank[t.key]<t.max)
     if(this.level===2)this.choices.push(pool.shift())
     while(this.choices.length<3)this.choices.push(pool.splice(Math.floor(random()*pool.length),1)[0])
@@ -75,12 +75,12 @@ export class Game {
     this.combo=Math.min(15,this.combo+1);this.chain=2.1
     const points=(e.boss?1500:100)*this.combo
     this.score+=points
-    if(!(this.novaLock>0))this.energy=Math.min(100,this.energy+(e.boss?40:R.energyPerKill+Math.min(5,this.rank.nova)))
+    if(!(this.novaLock>0))this.energy=Math.min(100,this.energy+(depth?1:e.boss?20:R.energyPerKill+Math.min(1,this.rank.nova*.25)))
     this.fx.burst(e.x,e.y,e.c,e.boss?420:55,e.boss?440:190)
     this.fx.label(e.x,e.y,'+'+points,e.c)
     tone(e.boss?110:130+random()*120,38,e.boss?.8:.16)
     this.kills++
-    this.xp+=Math.round((e.boss?80:e.guard?18:10)*(1+this.meta.xp*.1))
+    this.xp+=Math.round((e.boss?50:e.guard?15:10)*(1+this.meta.xp*.1))
     const loot=(e.boss?20:e.guard?2:1)+(this.kills%5===0?this.meta.salvage:0)
     this.earned+=loot
     this.workshop?.credit(loot)
@@ -100,17 +100,17 @@ export class Game {
   }
   nova(){
     if(this.energy<100||this.over||this.choices.length)return
-    this.energy=0;this.danger=[];this.novaLock=2
+    this.energy=0;this.danger=[];this.novaLock=5
     this.fx.burst(this.p.x,this.p.y,C[2],450,640)
     C.forEach((c,i)=>this.fx.ring(this.p.x,this.p.y,c,700+130*i,1))
-    for(const e of [...this.enemies])this.damage(e,3+2*this.rank.nova)
+    for(const e of [...this.enemies])this.damage(e,2+this.rank.nova)
     this.offer();this.fx.say('SUPERNOVA',C[2]);tone(80,1400,.65,.1)
   }
   hurt(){
     const p=this.p
     if(p.inv>0||this.over)return
     if(p.shield){p.shield=false;p.inv=1;this.cooldown=24-this.rank.shield*4;return}
-    p.inv=1.8;this.combo=0
+    p.inv=1.45;this.combo=0
     this.fx.burst(p.x,p.y,C[3],120,260);tone(170,30,.4,.1)
     if(--p.hp<=0)this.over=true
   }
@@ -125,16 +125,16 @@ export class Game {
     p.x+=(p.tx-p.x)*f;p.y+=(p.ty-p.y)*f
     if((this.chain-=dt)<=0)this.combo=0
     if(random()<dt*100)fx.jet(p.x,p.y)
-    if((this.spawn-=dt)<=0||!this.enemies.length){
-      this.spawn=Math.max(.24,1.05-this.time*.004)
+    if((this.spawn-=dt)<=0){
+      this.spawn=this.enemies.length<8?.23:Math.max(.24,1.05-this.time*.004)
       this.reinforce()
     }
     if((this.fire-=dt)<=0){
-      this.fire=.14/(1+b.rate*.2+this.meta.fire*.05)
+      this.fire=.14/(1+b.rate*.15+this.meta.fire*.05)
       const crit=++this.salvo%5===0&&b.crit
       for(let i=-b.split;i<=b.split;i++){
         this.shots.push({x:p.x,y:p.y-18,vx:i*105,laser:b.pierce>0,hits:new Set(),
-          damage:(1+b.damage)*(i?.55:1)*(crit?2+b.crit:1)})
+          damage:(1+b.damage*.5)*(i?.4:1)*(crit?2+b.crit:1)})
       }
       tone(820,270,.075,.012)
     }
@@ -151,8 +151,8 @@ export class Game {
     this.detonate(dt)
     if((this.cool-=dt)<=0&&this.enemies.length){
       const e=(random()<.42&&this.enemies.find(a=>a.boss))||this.enemies[Math.floor(random()*this.enemies.length)],spread=e.boss?3:0
-      this.cool=e.boss?.57:Math.max(.19,.62-this.time*.0025)
-      const aim=Math.atan2(p.y-e.y,p.x-e.x),speed=Math.min(550,285+this.time*1.2)
+      this.cool=e.boss?.57:Math.max(.17,.61-this.time*.003)
+      const aim=Math.atan2(p.y-e.y,p.x-e.x),speed=Math.min(570,290+this.time*1.35)
       for(let i=-spread;i<=spread;i++){
         const a=aim+i*.24+random()*.12-.06
         this.danger.push({x:e.x,y:e.y+10,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,c:e.boss?C[1]:C[3]})

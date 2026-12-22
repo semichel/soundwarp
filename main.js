@@ -1,6 +1,6 @@
 import {Workshop,upgrades} from './workshop.js'
-import {perks,rules} from './config.js?v=3'
-import {Game} from './game.js?v=4'
+import {perks,rules} from './config.js?v=5'
+import {Game} from './game.js?v=5'
 import {Effects,resize} from './graphics.js?v=3'
 import {toggle,unlock} from './audio.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),keys=new Set()
@@ -105,7 +105,7 @@ function hud(){
   $('score').textContent=pad(score);$('clock').textContent=clock(time)
   $('life').textContent='♥ '.repeat(p.hp)
   $('combo').textContent=combo>1?'×'+combo+' KOMBO':''
-  $('energy').textContent='NOVAENERGI '+energy+'%';$('fill').style.width=energy+'%'
+  $('energy').textContent='NOVAENERGI '+Math.floor(energy)+'%';$('fill').style.width=energy+'%'
   $('nova').classList.toggle('ready',energy>=100)
   $('level').textContent='NIVÅ '+game.level+'  ·  '+workshop.scrap+' ◈'
   $('progress').style.width=Math.min(100,game.xp/game.need*100)+'%'
