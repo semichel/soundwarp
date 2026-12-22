@@ -23,3 +23,11 @@ Kör `node check-neon.mjs` med Node 24 för att testa spellogiken.
 - `dist/index.html` och `dist/style.css` definierar gränssnittet.
 
 Källkoden ligger på master. Publicera innehållet i dist direkt i roten på gh-pages och behåll .nojekyll. Inget byggsteg krävs.
+
+## Balans
+
+Första valet kräver 180 XP. Nästa nivå kostar 180 + 60n + 5n² där n är antalet redan vunna nivåer. Vanliga fiender ger 10 XP, vakter 15 och titaner 50 före verkstadsbonus. Överskott följer med till nästa nivå.
+
+Kör `node balance.mjs 15` för att jämföra nya skepp med fullt uppgraderade skepp över 15 fasta slumpfrön per grupp. Testpiloten prioriterar närmaste front, väjer för skott och använder NOVA direkt. Nivåerna vid 60, 120 och 180 sekunder gäller överlevande skepp. Tiden gäller aktiv speltid och simuleringen avslutas senast efter 180 sekunder.
+
+Balansen är egen. Referenser för nivåkurvor och XP-belöningar är [Brotato](https://brotato.wiki.spellsandguns.com/Experience) och [20 Minutes Till Dawn](https://20minutestilldawn.wiki.gg/wiki/XP).
