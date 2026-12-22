@@ -83,3 +83,27 @@ assert.equal(empty.enemies.length,0)
 empty.update(.1)
 assert.equal(empty.enemies.length,1)
 console.log('Pacing OK')
+for(const index of [0,1,2]){
+  const v=new Game(644,1393,fx,null,index)
+  v.enemies=[]
+  v.add(4,900)
+  v.add(0,900)
+  const [inside,outside]=v.enemies
+  v.update(.01)
+  assert.equal(inside.hp,inside.max)
+  for(let i=0;i<25;i++)v.update(.01)
+  assert.ok(inside.hp<inside.max)
+  assert.equal(outside.hp,outside.max)
+  assert.equal(v.shots.length,0)
+  const start=v.p.x
+  v.vector.dodge(v)
+  const moved=v.p.x
+  assert.notEqual(start,moved)
+  v.vector.dodge(v)
+  assert.equal(moved,v.p.x)
+  for(const [x,route] of [[100,'ice'],[500,'forge']]){
+    v.p.x=x;v.vector.gate=.01;v.vector.tick(v,.02)
+    assert.equal(v.vector.route,route)
+  }
+}
+console.log('Vector OK')

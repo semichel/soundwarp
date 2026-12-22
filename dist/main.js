@@ -1,11 +1,35 @@
+import {fleet} from './vector.js'
 import {Workshop,upgrades} from './workshop.js'
 import {perks,rules} from './config.js?v=5'
-import {Game} from './game.js?v=5'
-import {Effects,resize} from './graphics.js?v=3'
+import {Game} from './game.js?v=6'
+import {Effects,resize} from './graphics.js?v=6'
 import {toggle,unlock} from './audio.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),keys=new Set()
+const vector=new URLSearchParams(location.search).get('mode')==='vector'
+const recordKey=vector?'neonswarmVector':'neonswarmEndless'
+let ship=0
+$('mode').href=vector?'?v=6':'?mode=vector&v=6'
+$('mode').textContent=vector?'Byt till klassiskt läge':'Testa Vektor • mållåsning'
+if(vector){
+  document.title='Neon Swarm • Vektor'
+  $('title').innerHTML='NEON<br><em>VEKTOR</em>'
+  $('info').innerHTML='Dra skeppet så att fiender hamnar i ljuskäglan.<br>Håll kvar för mållåsning och automatisk eld.'
+  $('fleet').hidden=false
+  $('legend').textContent='Puls flyttar skeppet åt sidan och rensar skott.'
+  fleet.forEach((s,i)=>{
+    const button=document.createElement('button')
+    button.textContent=s.name;button.style.setProperty('--ship',s.color)
+    button.onclick=()=>{
+      ship=i
+      for(const b of $('fleet').children)b.setAttribute('aria-pressed',String(b===button))
+      $('fleet').dataset.info=s.info
+    }
+    $('fleet').appendChild(button)
+    if(!i)button.click()
+  })
+}
 let game,fx=new Effects(),state='menu',best=0,drag,last=performance.now(),sample=last,frames=0
-try{best=Number(localStorage.getItem('neonswarmEndless'))||0}catch{}
+try{best=Number(localStorage.getItem(recordKey))||0}catch{}
 const pad=n=>String(n).padStart(6,'0')
 $('best').textContent='REKORD '+pad(best)
 const z=rules.zoom
@@ -36,7 +60,8 @@ function draft(){
   $('cards').replaceChildren()
   game.choices.forEach((t,i)=>{
     const card=document.createElement('button'),n=game.rank[t.key]+1
-    card.innerHTML='<i>'+t.icon+'</i><div><b>'+t.name+'</b> · '+n+'<span>'+t.describe(n)+'</span></div>'
+    const desc=vector&&t.key==='pierce'?'Lås ytterligare '+n+' mål i siktfältet.':vector&&t.key==='split'?'Träffa upp till '+n+' extra mål per flank med 40 % skada.':vector&&t.key==='damage'?'Strålskada +'+n*50+' %.':t.describe(n)
+    card.innerHTML='<i>'+t.icon+'</i><div><b>'+t.name+'</b> · '+n+'<span>'+desc+'</span></div>'
     card.onclick=()=>{
       if(state!=='draft')return
       game.choose(i);hud()
@@ -59,14 +84,16 @@ function layout(){
 layout();new ResizeObserver(layout).observe(canvas)
 function play(){
   unlock()
-  if(state!=='paused'){fx=new Effects();game=new Game(canvas.clientWidth*z,canvas.clientHeight*z,fx,workshop)}
+  if(state!=='paused'){fx=new Effects();game=new Game(canvas.clientWidth*z,canvas.clientHeight*z,fx,workshop,vector?ship:-1)}
+  $('dash').hidden=!vector
   state='play';$('menu').hidden=true;$('pause').textContent='Ⅱ';last=performance.now()
 }
 function menu(over){
+  $('fleet').hidden=!vector||!over;$('mode').hidden=!over;$('dash').hidden=true
   drag=null;keys.clear();state=over?'over':'paused'
   if(over){
     best=Math.max(best,game.score)
-    try{localStorage.setItem('neonswarmEndless',best)}catch{}
+    try{localStorage.setItem(recordKey,best)}catch{}
   }
   $('best').textContent='REKORD '+pad(best)
   $('legend').textContent=perks.filter(t=>game.rank[t.key]).map(t=>t.name+' '+game.rank[t.key]).join(' · ')
@@ -78,14 +105,20 @@ function menu(over){
 function pause(){if(!$('workshop').hidden)return;if(state==='play')menu(false);else if(state==='paused')play()}
 $('start').onclick=play;$('pause').onclick=pause
 $('sound').onclick=()=>{$('sound').textContent=toggle()}
+$('dash').onclick=()=>{
+  if(state!=='play'||!game.vector)return
+  game.vector.dodge(game)
+  if(drag)Object.assign(drag,{x:drag.lastX,y:drag.lastY,px:game.p.tx,py:game.p.ty})
+}
 $('nova').onclick=()=>{if(state==='play')game.nova()}
 canvas.onpointerdown=e=>{
   if(state!=='play')return
   canvas.setPointerCapture(e.pointerId)
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:game.p.tx,py:game.p.ty}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,px:game.p.tx,py:game.p.ty,lastX:e.clientX,lastY:e.clientY}
 }
 canvas.onpointermove=e=>{
   if(drag?.id!==e.pointerId)return
+  drag.lastX=e.clientX;drag.lastY=e.clientY
   game.p.tx=drag.px+(e.clientX-drag.x)*1.18*z
   game.p.ty=drag.py+(e.clientY-drag.y)*1.05*z
 }
@@ -95,6 +128,7 @@ document.onkeydown=e=>{
   keys.add(e.key.toLowerCase())
   if(e.repeat)return
   if(state==='draft'&&['1','2','3'].includes(e.key))$('cards').children[Number(e.key)-1].click()
+  if(e.code==='ShiftLeft'||e.code==='ShiftRight')$('dash').click()
   if(e.code==='Space'&&state==='play')game.nova()
   if(e.key==='Escape'||e.key==='p')pause()
 }
@@ -102,10 +136,16 @@ document.onkeyup=e=>keys.delete(e.key.toLowerCase())
 document.onvisibilitychange=()=>{if(document.hidden&&state==='play')pause()}
 function hud(){
   const {p,score,time,combo,energy}=game
+  if(vector){
+    const v=game.vector
+    $('dash').textContent=v.wait>0?v.wait.toFixed(1)+' s':'PULS'
+    $('dash').disabled=v.wait>0
+    $('energy').textContent='NOVA '+Math.floor(energy)+'%'
+  }
   $('score').textContent=pad(score);$('clock').textContent=clock(time)
   $('life').textContent='♥ '.repeat(p.hp)
   $('combo').textContent=combo>1?'×'+combo+' KOMBO':''
-  $('energy').textContent='NOVAENERGI '+Math.floor(energy)+'%';$('fill').style.width=energy+'%'
+  if(!vector)$('energy').textContent='NOVAENERGI '+Math.floor(energy)+'%';$('fill').style.width=energy+'%'
   $('nova').classList.toggle('ready',energy>=100)
   $('level').textContent='NIVÅ '+game.level+'  ·  '+workshop.scrap+' ◈'
   $('progress').style.width=Math.min(100,game.xp/game.need*100)+'%'

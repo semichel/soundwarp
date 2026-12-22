@@ -86,6 +86,7 @@ function actors(game){
     g.strokeStyle='#ffcd5555';g.lineWidth=1.6;g.beginPath();g.moveTo(e.x,e.y)
     g.lineTo(e.cover.x,e.cover.y);g.stroke()
   }
+  game.vector?.draw(g,game)
   game.enemies.forEach(alien)
   g.globalCompositeOperation='lighter'
   for(const b of game.shots){

@@ -8,6 +8,10 @@ Fiender anländer kontinuerligt. Gyllene vakter absorberar fyra träffar åt nä
 
 Verkstaden sparar skrot och fem permanenta uppgraderingar i webbläsarens localStorage. De följer inte med mellan enheter. Köp gäller från nästa start. Vanliga fiender ger 1 skrot, vakter 2 och titaner 20.
 
+## Vektor
+
+[Spela Vektor](https://semichel.github.io/soundwarp/?mode=vector) med ett av tre skepp. Håll fiender i siktfältet i 0,2 sekunder. Tryck Puls eller Shift för att flytta skeppet i sidled och rensa skott. Efter 25 sekunder väljer skeppets position nästa sektor när nedräkningen når noll. Frost sänker farten på nya fiendeskott. Smedjan ger mer XP och tätare eld. Lägena delar verkstad men har separata rekord.
+
 ## Utveckling
 
 Kör `python3 -m http.server 8000 --directory dist` och öppna http://localhost:8000/.
