@@ -1,9 +1,11 @@
+import {Vector} from './vector.js'
 import {shatter,moveDebris} from './debris.js?v=3'
 import {rules as R,colors as C,perks,clamp,xpCost} from './config.js?v=5'
 import {tone} from './audio.js'
 const random=Math.random
 export class Game {
-  constructor(w,h,fx,workshop){
+  constructor(w,h,fx,workshop,ship=-1){
+    if(ship>=0)this.vector=new Vector(ship)
     this.workshop=workshop
     this.meta={xp:0,fire:0,hp:0,charge:0,salvage:0,...workshop?.levels}
     this.earned=0
@@ -80,7 +82,7 @@ export class Game {
     this.fx.label(e.x,e.y,'+'+points,e.c)
     tone(e.boss?110:130+random()*120,38,e.boss?.8:.16)
     this.kills++
-    this.xp+=Math.round((e.boss?50:e.guard?15:10)*(1+this.meta.xp*.1))
+    this.xp+=Math.round((e.boss?50:e.guard?15:10)*(1+this.meta.xp*.1)*(this.vector?.route==='forge'?1.25:1))
     const loot=(e.boss?20:e.guard?2:1)+(this.kills%5===0?this.meta.salvage:0)
     this.earned+=loot
     this.workshop?.credit(loot)
@@ -120,7 +122,7 @@ export class Game {
     const {p,w,h,fx,rank:b}=this
     p.inv-=dt
     if(b.shield&&!p.shield&&(this.cooldown-=dt)<=0)p.shield=true
-    p.tx=clamp(p.tx,19,w-19);p.ty=clamp(p.ty,h*.52,h-135)
+    p.tx=clamp(p.tx,19,w-19);p.ty=clamp(p.ty,this.vector?Math.min(190,h*.52):h*.52,h-135)
     const f=1-Math.exp(-22*dt)
     p.x+=(p.tx-p.x)*f;p.y+=(p.ty-p.y)*f
     if((this.chain-=dt)<=0)this.combo=0
@@ -129,7 +131,8 @@ export class Game {
       this.spawn=this.enemies.length<8?.23:Math.max(.24,1.05-this.time*.004)
       this.reinforce()
     }
-    if((this.fire-=dt)<=0){
+    if(this.vector)this.vector.tick(this,dt)
+    else if((this.fire-=dt)<=0){
       this.fire=.14/(1+b.rate*.15+this.meta.fire*.05)
       const crit=++this.salvo%5===0&&b.crit
       for(let i=-b.split;i<=b.split;i++){
@@ -152,7 +155,8 @@ export class Game {
     if((this.cool-=dt)<=0&&this.enemies.length){
       const e=(random()<.42&&this.enemies.find(a=>a.boss))||this.enemies[Math.floor(random()*this.enemies.length)],spread=e.boss?3:0
       this.cool=e.boss?.57:Math.max(.17,.61-this.time*.003)
-      const aim=Math.atan2(p.y-e.y,p.x-e.x),speed=Math.min(570,290+this.time*1.35)
+      if(this.vector?.route==='forge')this.cool*=.76
+      const aim=Math.atan2(p.y-e.y,p.x-e.x),speed=Math.min(570,290+this.time*1.35)*(this.vector?.route==='ice'?.75:1)
       for(let i=-spread;i<=spread;i++){
         const a=aim+i*.24+random()*.12-.06
         this.danger.push({x:e.x,y:e.y+10,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,c:e.boss?C[1]:C[3]})

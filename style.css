@@ -67,3 +67,13 @@ main{width:min(100%,760px)}
 #menu{overflow:auto;justify-content:safe center;touch-action:pan-y}
 #menu>*{flex-shrink:0}
 @media(max-height:570px){#shop{margin-top:5px;height:34px}}
+#mode{color:#8ce8ff;text-underline-offset:4px;padding:12px 8px 0;font:13px system-ui}
+#fleet{margin:0 0 16px}
+#fleet button{width:93px;margin:2px;font:700 14px system-ui}
+#fleet button[aria-pressed=true]{color:var(--ship);border-color:currentColor;background:#142639}
+#fleet:after{display:block;content:attr(data-info);color:#c3d6fc;font-size:12px;margin:7px 0}
+#dash{width:76px;color:#67ffe1;border-color:#59ecff80}
+#dash:disabled{opacity:.55}
+#dash:not([hidden])+#nova{width:88px}
+#menu:has(#fleet:not([hidden])){background:#050819bc;padding:12px}
+#menu:has(#fleet:not([hidden])) h1{font-size:min(15vw,8dvh,72px)}
