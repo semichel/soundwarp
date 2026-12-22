@@ -6,6 +6,8 @@ Dra för att styra skeppet. Det skjuter automatiskt. På dator fungerar även pi
 
 Fiender anländer kontinuerligt. Gyllene vakter absorberar fyra träffar åt närliggande skepp. Vid varje nivå väljer du en av tre uppgraderingar. Sprängkärna erbjuds alltid vid första valet. Uppgraderingarna varar tills du dör.
 
+Verkstaden sparar skrot och fem permanenta uppgraderingar i webbläsarens localStorage. De följer inte med mellan enheter. Köp gäller från nästa start. Vanliga fiender ger 1 skrot, vakter 2 och titaner 20.
+
 ## Utveckling
 
 Kör `python3 -m http.server 8000 --directory dist` och öppna http://localhost:8000/.

@@ -51,3 +51,19 @@ main{width:min(100%,760px)}
 #cards span{display:block;color:#d4def3;margin-top:4px;line-height:1.4}
 #status{font-size:15px}
 @media(max-width:370px){strong{font-size:15px}.icon,header button{min-width:33px}#count{font-size:8px}}
+#shop,#back{color:#ffdc91;width:220px;font-size:13px;border-color:#ffc66065;margin-top:12px;background:#1f1b30}
+#workshop{z-index:5;overflow:auto;touch-action:pan-y;justify-content:safe center;padding:22px 14px;background:radial-gradient(ellipse at top,#201d41,#060a1a 72%)}
+#workshop>*{flex-shrink:0}
+#balance{color:#ffd878;font:bold 16px monospace}
+#workshop h2{margin:8px 0 0;font:900 italic 36px system-ui}
+#workshop p{margin:8px 0 16px;line-height:1.45}
+#options{display:grid;gap:8px;width:min(410px,100%);margin-bottom:15px}
+#options button{display:flex;align-items:center;justify-content:space-between;text-align:left;background:#11263d;border-color:#57eecc88;padding:14px;height:auto;font:15px system-ui}
+#options span{display:block;color:#b5c5e1;font-size:12px;margin-top:4px}
+#options strong{color:#ffdc91;font-size:16px;text-shadow:none}
+#options button:disabled{background:#10152b;border-color:#242943;color:#acb6d2}
+#options button:disabled strong{color:#98a3c2}
+#save{letter-spacing:0;font:12px system-ui}
+#menu{overflow:auto;justify-content:safe center;touch-action:pan-y}
+#menu>*{flex-shrink:0}
+@media(max-height:570px){#shop{margin-top:5px;height:34px}}

@@ -1,5 +1,6 @@
+import {Workshop,upgrades} from './workshop.js'
 import {perks,rules} from './config.js?v=3'
-import {Game} from './game.js?v=3'
+import {Game} from './game.js?v=4'
 import {Effects,resize} from './graphics.js?v=3'
 import {toggle,unlock} from './audio.js'
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),keys=new Set()
@@ -9,6 +10,26 @@ const pad=n=>String(n).padStart(6,'0')
 $('best').textContent='REKORD '+pad(best)
 const z=rules.zoom
 const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+let storage
+try{storage=window.localStorage}catch{}
+const workshop=new Workshop(storage)
+function refresh(){
+  $('shop').textContent='⚙  VERKSTAD  ·  '+workshop.scrap+' ◈'
+  $('balance').textContent=workshop.scrap+' ◈ SKROT'
+  $('save').textContent=workshop.saved?'Sparas i den här webbläsaren':'Lagring spärrad • gäller bara tills sidan stängs'
+  $('options').replaceChildren()
+  for(const t of upgrades){
+    const n=workshop.levels[t.key],price=workshop.cost(t),max=n===t.max
+    const btn=document.createElement('button')
+    btn.innerHTML='<div><b>'+t.title+' · '+n+'/'+t.max+'</b><span>'+t.bonus+' per nivå</span></div><strong>'+(max?'MAX':price+' ◈')+'</strong>'
+    btn.disabled=max||workshop.scrap<price
+    btn.onclick=()=>{if(workshop.buy(t))refresh()}
+    $('options').appendChild(btn)
+  }
+}
+refresh()
+$('shop').onclick=()=>{refresh();$('workshop').hidden=false}
+$('back').onclick=()=>{$('workshop').hidden=true}
 function draft(){
   state='draft';drag=null;keys.clear();$('draft').hidden=false
   $('up').textContent='NIVÅ '+game.level+'  /  '+clock(game.time)
@@ -38,7 +59,7 @@ function layout(){
 layout();new ResizeObserver(layout).observe(canvas)
 function play(){
   unlock()
-  if(state!=='paused'){fx=new Effects();game=new Game(canvas.clientWidth*z,canvas.clientHeight*z,fx)}
+  if(state!=='paused'){fx=new Effects();game=new Game(canvas.clientWidth*z,canvas.clientHeight*z,fx,workshop)}
   state='play';$('menu').hidden=true;$('pause').textContent='Ⅱ';last=performance.now()
 }
 function menu(over){
@@ -49,12 +70,12 @@ function menu(over){
   }
   $('best').textContent='REKORD '+pad(best)
   $('legend').textContent=perks.filter(t=>game.rank[t.key]).map(t=>t.name+' '+game.rank[t.key]).join(' · ')
-  $('menu').hidden=false;$('pause').textContent='▶'
+  refresh();$('menu').hidden=false;$('pause').textContent='▶'
   $('title').innerHTML=over?'GAME<br><em>OVER</em>':'<em>PAUS</em>'
-  $('info').textContent=clock(game.time)+' • Nivå '+game.level+' • '+game.score+' poäng'
+  $('info').textContent=clock(game.time)+' • Nivå '+game.level+' • '+game.score+' poäng • +'+game.earned+' ◈'
   $('start').textContent=over?'↻ SPELA IGEN':'▶ FORTSÄTT'
 }
-function pause(){if(state==='play')menu(false);else if(state==='paused')play()}
+function pause(){if(!$('workshop').hidden)return;if(state==='play')menu(false);else if(state==='paused')play()}
 $('start').onclick=play;$('pause').onclick=pause
 $('sound').onclick=()=>{$('sound').textContent=toggle()}
 $('nova').onclick=()=>{if(state==='play')game.nova()}
@@ -86,7 +107,7 @@ function hud(){
   $('combo').textContent=combo>1?'×'+combo+' KOMBO':''
   $('energy').textContent='NOVAENERGI '+energy+'%';$('fill').style.width=energy+'%'
   $('nova').classList.toggle('ready',energy>=100)
-  $('level').textContent='NIVÅ '+game.level
+  $('level').textContent='NIVÅ '+game.level+'  ·  '+workshop.scrap+' ◈'
   $('progress').style.width=Math.min(100,game.xp/game.need*100)+'%'
   $('amount').textContent=game.xp+' / '+game.need+' XP'
 }

@@ -3,12 +3,15 @@ import {rules as R,colors as C,perks,clamp} from './config.js?v=3'
 import {tone} from './audio.js'
 const random=Math.random
 export class Game {
-  constructor(w,h,fx){
-    Object.assign(this,{w,h,fx,score:0,combo:0,energy:0,chain:0,fire:0,
+  constructor(w,h,fx,workshop){
+    this.workshop=workshop
+    this.meta={xp:0,fire:0,hp:0,charge:0,salvage:0,...workshop?.levels}
+    this.earned=0
+    Object.assign(this,{w,h,fx,score:0,combo:0,energy:10*this.meta.charge,chain:0,fire:0,
       time:0,debris:[],enemies:[],shots:[],danger:[],over:false,
       xp:0,level:1,need:30,choices:[],rank:Object.fromEntries(perks.map(t=>[t.key,0])),
       cooldown:0,cool:1.3,spawn:1,bossAt:60,kills:0,spawned:0,salvo:0,blasts:[]})
-    this.p={x:w/2,y:h-190,tx:w/2,ty:h-190,hp:R.lives,shield:false,inv:1}
+    this.p={x:w/2,y:h-190,tx:w/2,ty:h-190,hp:R.lives+this.meta.hp,shield:false,inv:1}
     const rows=clamp(Math.floor((h*.51-170)/77)+1,2,7)
     for(let j=0;j<rows;j++)for(let i=0;i<this.cols;i++){
       if((j*3+i)%6!==0)this.add(i,185+j*77+12*(i%2))
@@ -52,7 +55,7 @@ export class Game {
     if(!t)return
     this.rank[t.key]++
     if(t.key==='shield')this.p.shield=true
-    if(t.key==='hull')this.p.hp=Math.min(R.lives+this.rank.hull,this.p.hp+2)
+    if(t.key==='hull')this.p.hp=Math.min(R.lives+this.meta.hp+this.rank.hull,this.p.hp+2)
     this.choices=[];this.p.inv=Math.max(this.p.inv,.9)
     this.fx.say(t.name,C[4]);this.offer()
   }
@@ -76,7 +79,11 @@ export class Game {
     this.fx.burst(e.x,e.y,e.c,e.boss?420:55,e.boss?440:190)
     this.fx.label(e.x,e.y,'+'+points,e.c)
     tone(e.boss?110:130+random()*120,38,e.boss?.8:.16)
-    this.kills++;this.xp+=e.boss?80:e.guard?18:10
+    this.kills++
+    this.xp+=Math.round((e.boss?80:e.guard?18:10)*(1+this.meta.xp*.1))
+    const loot=(e.boss?20:e.guard?2:1)+(this.kills%5===0?this.meta.salvage:0)
+    this.earned+=loot
+    this.workshop?.credit(loot)
     if(this.rank.blast&&depth<4)this.blasts.push({x:e.x,y:e.y,depth,delay:.1})
   }
   detonate(dt){
@@ -123,7 +130,7 @@ export class Game {
       this.reinforce()
     }
     if((this.fire-=dt)<=0){
-      this.fire=.14/(1+b.rate*.2)
+      this.fire=.14/(1+b.rate*.2+this.meta.fire*.05)
       const crit=++this.salvo%5===0&&b.crit
       for(let i=-b.split;i<=b.split;i++){
         this.shots.push({x:p.x,y:p.y-18,vx:i*105,laser:b.pierce>0,hits:new Set(),
