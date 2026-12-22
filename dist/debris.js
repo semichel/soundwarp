@@ -1,4 +1,4 @@
-import {clamp} from './config.js'
+import {clamp} from './config.js?v=3'
 export const masks=[
  ['001000100','000101000','001111100','011111110','110111011','111111111','101000101','000101000'],
  ['100000001','010000010','001111100','011111110','111010111','011111110','001101100','011000110'],
@@ -42,8 +42,8 @@ export function moveDebris(game,dt){
     }
     if(f.y<0||f.y>h)continue
     const near=o=>(o.x-f.x)**2+(o.y-f.y)**2
-    if(near(p)<(p.buffs[2]?38:20)**2){
-      game.energy=Math.min(100,game.energy+1)
+    if(near(p)<(p.shield?38:20)**2){
+      if(!(game.novaLock>0))game.energy=Math.min(100,game.energy+1)
       fx.spark(f.x,f.y,'#55faff',90,.28,Math.random()*6.28)
       continue
     }
@@ -51,19 +51,10 @@ export function moveDebris(game,dt){
     if(bullet>=0){
       game.danger.splice(bullet,1);fx.burst(f.x,f.y,f.c,10,80);continue
     }
-    const item=game.items.find(o=>near(o)<(f.size+15)**2&&o!==f.lastItem)
-    if(item){
-      item.x=clamp(item.x+f.vx*.028,16,w-16)
-      item.y+=f.vy*.02;f.lastItem=item;f.spin*=-1
-    }
     const target=game.enemies.find(o=>near(o)<(o.r+f.size*.6)**2)
     if(target&&f.bounces===0){
       fx.burst(f.x,f.y,f.c,8,90)
-      target.stress=(target.stress||0)+1
-      if(target.stress>=2&&f.depth<4){
-        target.stress=0
-        game.damage(target,1,f.depth+1)
-      }else target.hit=.08
+      if(game.rank.shards&&f.depth<4)game.damage(target,game.rank.shards,f.depth+1)
       f.bounces++;f.vx*=-.56;f.vy*=-.56;f.spin*=-1;f.life=Math.min(f.life,.65)
     }
     game.debris.push(f)
